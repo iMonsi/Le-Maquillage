@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Le Maquillage Salon - Stylist Workspace</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+
+<style>
+/* Compact presence indicator: no visible status text. */
+.sty-shell-body .sty-shift-pill {display:inline-block;width:11px;height:11px;padding:0;border:0;border-radius:50%;flex:0 0 11px;background:#808080;}
+.sty-shell-body .sty-shift-pill[data-presence="online"] {background:#219653;}
+.sty-shell-body .sty-shift-pill[data-presence="busy"] {background:#c53030;}
+.sty-shell-body .sty-shift-pill[data-presence="offline"] {background:#808080;}
+.sty-editor-card {background:var(--bg-surface);border:1px solid var(--border-soft);border-radius:14px;padding:1.3rem;max-width:900px;margin:0 auto;}
+.sty-editor-card h3 {margin-bottom:1rem;}
+.sty-form-footer {display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:.7rem;margin-top:1.2rem;}
+.sty-form-footer .btn {width:auto;min-width:100px;}
+#usage-form .usage-add {margin-bottom:0;}
+.sty-pager {display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;gap:.65rem;margin-top:1rem;}
+.sty-pager span {margin-right:auto;color:var(--ink-secondary);font-size:.85rem;}
+.sty-pager button:disabled {opacity:.45;cursor:not-allowed;}
+.sty-modal {position:fixed;inset:0;margin:auto;max-height:calc(100dvh - 2rem);width:min(920px,calc(100% - 2rem));overflow:auto;padding:1.5rem;border:1px solid var(--border-soft);border-radius:16px;background:var(--bg-surface);color:var(--ink-primary);box-shadow:0 16px 60px #231d1b44;}
+.sty-modal:not([open]) {display:none;}
+.sty-modal::backdrop {background:#231d1baa;backdrop-filter:blur(4px);}
+.sty-modal-header {display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;padding-bottom:1rem;border-bottom:1px solid var(--border-soft);margin-bottom:1rem;}
+.sty-modal-header h3 {font-family:var(--font-display);font-size:1.65rem;}
+.sty-modal-header p {color:var(--ink-secondary);font-size:.85rem;}
+.sty-modal-close {border:1px solid var(--border-soft);background:var(--bg-subtle);color:var(--ink-primary);width:34px;height:34px;border-radius:50%;cursor:pointer;font-size:1.2rem;flex:none;}
+#client-profile-panel .form-row {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.85rem;}
+#client-profile-panel input[readonly] {background:var(--bg-subtle);}
+#client-profile-panel .table-wrap {overflow:auto;}
+.sty-photo-upload-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;}
+.sty-upload-tile {display:flex;flex-direction:column;gap:.65rem;border:1px solid var(--border-soft);border-radius:12px;background:var(--bg-page);padding:1rem;min-width:0;}
+.sty-upload-tile input {min-width:0;width:100%;}
+.sty-upload-preview {height:150px;background:var(--bg-subtle);border:1px dashed var(--border-input);border-radius:9px;display:grid;place-items:center;overflow:hidden;color:var(--ink-secondary);font-size:.85rem;}
+.sty-upload-preview img {width:100%;height:100%;object-fit:contain;}
+.sty-gallery-filter {max-width:380px;margin-top:1rem;}
+.sty-photo-pair {display:grid;grid-template-columns:repeat(2,minmax(100px,1fr));gap:.65rem;min-width:230px;}
+.sty-photo-pair figure {display:grid;gap:.3rem;margin:0;align-content:start;}
+.sty-photo-pair figcaption {font-size:.76rem;color:var(--ink-secondary);overflow-wrap:anywhere;}
+.sty-photo-pair img,.sty-photo-placeholder {width:100%;max-width:130px;height:90px;border-radius:8px;object-fit:cover;background:var(--bg-subtle);}
+.sty-photo-view {display:block;background:transparent;border:0;text-align:left;cursor:pointer;padding:0;}
+.sty-photo-pair img {cursor:pointer;display:block;}
+.sty-photo-placeholder {display:grid;place-items:center;font-size:.75rem;color:var(--ink-secondary);}
+.sty-gallery-modal {max-width:780px;}
+@media(max-width:650px){.sty-photo-upload-grid,#client-profile-panel .form-row {grid-template-columns:1fr;}.sty-editor-card,.sty-modal {padding:1rem;}.sty-shell-body .sty-topbar-right {gap:.5rem;}}
+/* Paired dashboard gallery and full-image edit previews. */
+#sty-dash-lookbook {grid-template-columns:1fr;gap:.9rem;}
+#sty-dash-lookbook .sty-lb-item {padding:.75rem;}
+#sty-dash-lookbook .sty-photo-pair {min-width:0;gap:.75rem;}
+#sty-dash-lookbook .sty-photo-pair figure {min-width:0;}
+#sty-dash-lookbook .sty-photo-pair img,#sty-dash-lookbook .sty-photo-placeholder {width:100%;max-width:none;height:140px;object-fit:contain;}
+#sty-dash-lookbook .sty-lb-caption {padding:.45rem 0 0;}
+.sty-upload-preview {position:relative;min-width:0;min-height:0;}
+.sty-upload-preview img {position:absolute;inset:0;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;object-position:center;display:block;}
+#gallery-editor .sty-upload-preview {height:clamp(145px,24vh,240px);}
+#gallery-editor .sty-form-footer .btn,#client-profile-panel .action-group .btn {box-sizing:border-box;width:116px;min-width:0;min-height:34px;padding:.35rem .5rem;font-size:.8rem;line-height:1.2;}
+#client-profile-panel .action-group {justify-content:flex-end;gap:.75rem;}
+.sty-gallery-heading {display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;}
+.sty-gallery-heading .btn {width:auto;}
+#sec-gallery .sty-photo-pair img {object-fit:contain;}
+#pf-faceshape:disabled {background:var(--bg-subtle);color:var(--ink-secondary);opacity:1;}
+/* Stylist-only photo alignment and modal close interactions. */
+.sty-shell-body .sty-modal-close {transition:background-color .18s ease,color .18s ease,border-color .18s ease;}
+.sty-shell-body .sty-modal-close:hover,.sty-shell-body .sty-modal-close:focus-visible {background:var(--brand-primary);color:#fff;border-color:var(--brand-primary);}
+.sty-shell-body .sty-photo-pair figure {min-width:0;justify-items:center;text-align:center;}
+.sty-shell-body .sty-photo-pair figcaption {width:100%;text-align:center;}
+.sty-shell-body .sty-photo-view {width:100%;max-width:130px;margin:0 auto;}
+</style>
+</head>
+<body class="sty-shell-body">
+
+  <div class="sty-app">
+    <!-- LEFT SIDEBAR (ONE-WORD TABS) -->
+    <aside class="sty-sidebar" id="sty-sidebar" aria-label="Stylist navigation">
+      <div class="sty-sidebar-top">
+        <a href="#dashboard" class="sty-brand" data-sty-tab="dashboard" title="Le Maquillage Salon">
+          <div class="sty-brand-mark">LM</div>
+          <div class="sty-brand-text">
+            <strong>Le Maquillage</strong>
+            <span>Artistry Studio</span>
+          </div>
+        </a>
+        <button type="button" class="sty-sidebar-close" id="sty-sidebar-close" aria-label="Close navigation">&times;</button>
+      </div>
+
+      <nav class="sty-nav">
+        <div class="sty-nav-group">
+          <span class="sty-nav-heading">CHAIR</span>
+          <button type="button" class="sty-nav-item is-active" data-sty-tab="dashboard">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+            <span>Dashboard</span>
+          </button>
+          <button type="button" class="sty-nav-item" data-sty-tab="appointments">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            <span>Appointments</span>
+          </button>
+          <button type="button" class="sty-nav-item" data-sty-tab="products">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v4l3 4v9a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-9l3-4V3z"/><line x1="6" y1="13" x2="18" y2="13"/></svg>
+            <span>Products</span>
+          </button>
+        </div>
+
+        <div class="sty-nav-group">
+          <span class="sty-nav-heading">ARTISTRY</span>
+          <button type="button" class="sty-nav-item" data-sty-tab="clients">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            <span>Clients</span>
+          </button>
+          <button type="button" class="sty-nav-item" data-sty-tab="gallery">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+            <span>Gallery</span>
+          </button>
+        </div>
+      </nav>
+
+      <div class="sty-sidebar-footer">
+        <a href="index.html" class="sty-nav-item sty-logout-link" id="sty-logout-btn">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          <span>Logout</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- MAIN STUDIO WORKSPACE -->
+    <div class="sty-workspace">
+      <!-- TOP UTILITY BAR -->
+      <header class="sty-topbar">
+        <div class="sty-topbar-left">
+          <button type="button" class="sty-menu-btn" id="sty-menu-btn" aria-label="Open menu">&#9776;</button>
+          <div class="sty-search-box">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="search" id="sty-global-search" placeholder="Find a client profile..." autocomplete="off">
+          </div>
+        </div>
+
+        <div class="sty-topbar-right">
+          <span class="sty-shift-pill" id="sty-topbar-shift" data-presence="offline" role="img" aria-label="Offline" title="Offline"></span>
+          <div class="nav-user sty-profile-chip">
+            <div class="sty-profile-meta">
+              <span class="nav-username">Lead Stylist</span>
+              
+            </div>
+            <div class="sty-avatar-circle" id="sty-user-initials">LS</div>
+          </div>
+        </div>
+      </header>
+
+      <!-- MAIN PANEL CONTENT -->
+      <main class="sty-main">
+
+        <!-- ==============================================================
+             TAB 1: STYLIST DASHBOARD (ARTISTRY & CHAIR STUDIO LAYOUT)
+             ============================================================== -->
+        <section class="sty-panel is-active" id="sty-view-dashboard" data-sty-panel="dashboard">
+
+          <!-- EDITORIAL STUDIO HEADER BANNER -->
+          <div class="sty-hero-banner">
+            <div class="sty-hero-copy">
+              
+              <h1 id="sty-banner-heading">Welcome back, Lead Stylist</h1>
+              <p id="sty-banner-sub">Review your chair lineup, prepare tailored face-shape consultations, log backbar product usage, and curate your lookbook.</p>
+            </div>
+            <div class="sty-hero-actions">
+              <button type="button" class="sty-hero-btn sty-hero-btn-solid" data-sty-jump="products">+ Log Product Usage</button>
+              <button type="button" class="sty-hero-btn sty-hero-btn-ghost" data-sty-jump="gallery-upload">Upload Before &amp; After</button>
+            </div>
+          </div>
+
+          <!-- 4-CARD STUDIO KPI RIBBON -->
+          <div class="sty-stats-ribbon">
+            <article class="sty-stat-card">
+              <span class="sty-stat-label">Today's Chair Sessions</span>
+              <strong class="sty-stat-value" id="sty-kpi-today">0</strong>
+              <span class="sty-stat-sub" id="sty-kpi-today-sub">No sessions scheduled today</span>
+            </article>
+
+            <article class="sty-stat-card">
+              <span class="sty-stat-label">Next Client in Chair</span>
+              <strong class="sty-stat-value sty-stat-value-sm" id="sty-kpi-next">Open Chair</strong>
+              <span class="sty-stat-sub" id="sty-kpi-next-sub">Ready for upcoming bookings</span>
+            </article>
+
+            <article class="sty-stat-card">
+              <span class="sty-stat-label">Assigned Clients</span>
+              <strong class="sty-stat-value" id="sty-kpi-clients">0</strong>
+              <span class="sty-stat-sub">Active consultation profiles</span>
+            </article>
+
+            <article class="sty-stat-card">
+              <span class="sty-stat-label">Lookbook Photos</span>
+              <strong class="sty-stat-value" id="sty-kpi-photos">0</strong>
+              <span class="sty-stat-sub">Before &amp; after transformations</span>
+            </article>
+          </div>
+
+          <!-- ASYMMETRIC 2-ZONE STUDIO WORKSPACE -->
+          <div class="sty-studio-grid">
+
+            <!-- LEFT ZONE: VERTICAL CHAIR TIMELINE + LOOKBOOK STRIP -->
+            <div class="sty-studio-primary">
+              <article class="sty-surface-card">
+                <div class="sty-surface-head">
+                  <div>
+                    <span class="card-kicker">Chair Lineup</span>
+                    <h2>Today's Session Timeline</h2>
+                  </div>
+                  <button type="button" class="btn btn-outline btn-sm" data-sty-jump="appointments">Full Schedule</button>
+                </div>
+                <div class="sty-timeline" id="sty-timeline-list"></div>
+              </article>
+
+              <article class="sty-surface-card">
+                <div class="sty-surface-head">
+                  <div>
+                    <span class="card-kicker">Portfolio</span>
+                    <h2>Recent Before &amp; After Lookbook</h2>
+                  </div>
+                </div>
+                <div class="sty-lookbook-strip" id="sty-dash-lookbook"></div>
+              </article>
+            </div>
+
+            <!-- RIGHT ZONE: CLIENT CONSULTATION SPOTLIGHT + CHAIR SUPPLY WATCH -->
+            <div class="sty-studio-aside">
+              <article class="sty-surface-card">
+                <div class="sty-surface-head">
+                  <div>
+                    <span class="card-kicker">Backbar &amp; Stock</span>
+                    <h2>Chair Supply Watch</h2>
+                  </div>
+                </div>
+                <div id="sty-supply-watch"></div>
+              </article>
+            </div>
+
+          </div>
+        </section>
+
+        <!-- ==============================================================
+             TAB 2: MY ASSIGNED APPOINTMENTS
+             ============================================================== -->
+        <section class="card sty-panel" id="sec-assigned" data-sty-panel="appointments" hidden>
+          <div class="card-header">
+            
+            <h2>My Assigned Appointments</h2>
+            <p>Prepare for upcoming client sessions.</p>
+          </div>
+
+          <div class="notice" id="stylist-shift-notice">
+            <strong>Your Current Shift:</strong> 09:00 AM – 06:00 PM &nbsp;|&nbsp;
+            <strong>Scheduled Break:</strong> 12:00 PM – 01:00 PM
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  
+                  <th>Date</th>
+                  <th>Time</th>
+                  <th>Client / Booking ID</th>
+                  <th>Service</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="stylist-appointments-body">
+              </tbody>
+            </table>
+          </div>
+          <div class="sty-pager" aria-label="Appointment pages"><span id="sty-appts-page" aria-live="polite">Page 1 of 1</span><button type="button" class="btn btn-outline btn-sm" id="sty-appts-prev">Previous</button><button type="button" class="btn btn-outline btn-sm" id="sty-appts-next">Next</button></div>
+        </section>
+
+        <!-- ==============================================================
+             TAB 3: RECORD PRODUCT USAGE
+             ============================================================== -->
+        <section class="card sty-panel" id="sec-usage" data-sty-panel="products" hidden>
+          <div class="card-header">
+            
+            <h2>Product Usage</h2>
+            
+          </div>
+
+          <form class="sty-editor-card" id="usage-form" action="#" method="post">
+            <div class="notice" id="usage-feedback" style="display: none;"></div>
+
+            <div class="form-group">
+              <label for="usage-service">Service Performed</label>
+              <select id="usage-service" name="service" required>
+                <option value="">-- Choose a service you performed --</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>Products Used</label>
+              <div id="usage-items"></div>
+              <button type="button" class="btn btn-outline usage-add" id="usage-add-row">+ Add another product</button>
+            </div>
+
+            <div class="sty-form-footer"><button type="submit" class="btn btn-primary">Record Product Usage</button></div>
+          </form>
+
+          <div class="sub-divider">
+            <h3>My Recent Usage Records</h3>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Time</th>
+                    <th>Client</th>
+                    <th>Service</th>
+                    <th>Products Used</th>
+                  </tr>
+                </thead>
+                <tbody id="usage-log-body">
+                </tbody>
+              </table>
+            </div>
+            <div class="sty-pager" aria-label="Usage record pages"><span id="usage-page-info" aria-live="polite"></span><button type="button" class="btn btn-outline btn-sm" id="usage-prev">Previous</button><button type="button" class="btn btn-outline btn-sm" id="usage-next">Next</button></div>
+          </div>
+        </section>
+
+        <!-- ==============================================================
+             TAB 4: CLIENT PROFILES & CONSULTATION NOTES
+             ============================================================== -->
+        <section class="card sty-panel" id="sec-client-profiles" data-sty-panel="clients" hidden>
+          <div class="card-header">
+            
+            <h2>Client Profiles</h2>
+            
+          </div>
+
+          <div class="form-group">
+            <label for="client-search">Search Clients</label>
+            <input type="search" id="client-search" placeholder="Name, phone number, email, or username" autocomplete="off">
+          </div>
+
+          <div class="notice" id="profile-feedback" style="display: none;"></div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Client Name</th>
+                  <th>Phone</th>
+                  <th>Email</th>
+                  <th>Completed Visits</th>
+                  <th>Profile</th>
+                </tr>
+              </thead>
+              <tbody id="client-results-body">
+              </tbody>
+            </table>
+          </div>
+
+          <dialog class="sty-modal" id="client-profile-panel" aria-labelledby="profile-title">
+            <div class="sty-modal-header"><h3 id="profile-title">Client Profile</h3><button type="button" class="sty-modal-close" id="pf-x" aria-label="Close profile">&times;</button></div>
+            <div class="notice" id="sty-profile-modal-feedback" style="display:none" role="status"></div>
+
+            
+
+            <form id="client-profile-form" action="#" method="post">
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="pf-firstname">First Name</label>
+                  <input type="text" id="pf-firstname" name="first_name" maxlength="75" required>
+                </div>
+
+                <div class="form-group">
+                  <label for="pf-lastname">Last Name</label>
+                  <input type="text" id="pf-lastname" name="last_name" maxlength="75" required>
+                </div>
+                
+                <div class="form-group">
+                  <label for="pf-phone">Phone Number</label>
+                  <input type="text" id="pf-phone" name="phone">
+                </div>
+                <div class="form-group">
+                  <label for="pf-email">Email Address</label>
+                  <input type="text" id="pf-email" name="email">
+                </div>
+                <div class="form-group">
+                  <label for="pf-faceshape">Face Shape</label>
+                  <select id="pf-faceshape" name="face_shape" disabled></select>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="pf-preferences">Hairstyle Preferences</label>
+                <textarea id="pf-preferences" name="hairstyle_preferences" maxlength="500"></textarea>
+              </div>
+
+              <div class="action-group">
+                <button type="submit" class="btn btn-primary" style="width: auto;">Save Changes</button>
+                <button type="button" class="btn btn-outline" id="pf-close">Close Profile</button>
+              </div>
+            </form>
+
+            <div class="sub-divider">
+              <h3>Service &amp; Appointment History</h3>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Date</th>
+                      <th>Time</th>
+                      <th>Service</th>
+                      <th>Stylist</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="client-history-body">
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </dialog>
+        </section>
+
+        <!-- ==============================================================
+             TAB 5: BEFORE & AFTER GALLERY
+             ============================================================== -->
+        <section class="card sty-panel" id="sec-gallery" data-sty-panel="gallery" hidden>
+          <div class="card-header sty-gallery-heading"><h2>Before &amp; After Gallery</h2><button type="button" class="btn btn-primary" data-sty-jump="gallery-upload">+ Upload Photos</button></div>
+
+          <div class="sty-gallery-records">
+            <div class="notice" id="gallery-list-feedback" style="display:none" role="status"></div>
+            <div class="form-group sty-gallery-filter"><label for="gallery-filter">Show photos for</label><select id="gallery-filter"><option value="">All my clients</option></select></div>
+            <div class="table-wrap"><table><thead><tr><th>Client</th><th>Before &amp; After</th><th>Uploaded</th><th>Actions</th></tr></thead><tbody id="gallery-body"></tbody></table></div>
+            <div class="sty-pager" aria-label="Gallery pages"><span id="gallery-page-info" aria-live="polite"></span><button type="button" class="btn btn-outline btn-sm" id="gallery-prev">Previous</button><button type="button" class="btn btn-outline btn-sm" id="gallery-next">Next</button></div>
+          </div>
+          <dialog id="gallery-editor" class="sty-modal sty-gallery-modal" aria-labelledby="ge-title">
+            <div class="sty-modal-header"><div><h3 id="ge-title">Edit Photos</h3><p id="ge-info"></p></div><button type="button" class="sty-modal-close" id="ge-x" aria-label="Close">&times;</button></div>
+            <div class="notice" id="ge-feedback" style="display:none" role="status"></div>
+            <div id="ge-pair-fields" class="sty-photo-upload-grid"></div>
+            <div class="sty-form-footer"><button type="button" class="btn btn-primary" id="ge-save">Save Changes</button><button type="button" class="btn btn-outline" id="ge-cancel">Cancel</button></div>
+          </dialog>
+        </section>
+
+        <section class="card sty-panel" id="sec-gallery-upload" data-sty-panel="gallery-upload" hidden>
+          <div class="card-header sty-gallery-heading"><h2>Upload Before &amp; After Photos</h2><button type="button" class="btn btn-outline btn-sm" data-sty-jump="gallery">Back to Gallery</button></div>
+          <form id="gallery-form" class="sty-editor-card" action="#" method="post">
+            <div class="notice" id="gallery-feedback" style="display:none" role="status"></div>
+            <div class="form-group"><label for="gallery-client">Client</label><select id="gallery-client" required><option value="">-- Choose a client --</option></select></div>
+            <div class="sty-photo-upload-grid">
+              <div class="sty-upload-tile"><label for="gallery-before-file">Before Photo</label><div class="sty-upload-preview" id="gallery-before-preview">Before</div><input type="file" id="gallery-before-file" accept="image/jpeg,image/png,image/webp"><label for="gallery-before-caption">Caption (optional)</label><input type="text" id="gallery-before-caption" maxlength="120" placeholder="Before service"></div>
+              <div class="sty-upload-tile"><label for="gallery-after-file">After Photo</label><div class="sty-upload-preview" id="gallery-after-preview">After</div><input type="file" id="gallery-after-file" accept="image/jpeg,image/png,image/webp"><label for="gallery-after-caption">Caption (optional)</label><input type="text" id="gallery-after-caption" maxlength="120" placeholder="After service"></div>
+            </div>
+            <div class="sty-form-footer"><button type="button" class="btn btn-outline" data-sty-jump="gallery">Cancel</button><button type="submit" class="btn btn-primary">Upload Photos</button></div>
+          </form>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
